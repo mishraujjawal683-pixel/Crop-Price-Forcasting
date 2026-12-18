@@ -91,12 +91,9 @@ var CROPS = {
   soy:{hi:"सोयाबीन (Soybean)",api:"Soyabean",base:4500,slope:.5,season:"खरीफ; कटाई अक्टूबर",shelf:"सूखे भंडार में 6–8 महीने",peak:"जनवरी–मार्च में भाव बेहतर",tip:"दाने साफ और सूखे रखें, भाव बेहतर मिलेगा।"}
 };
 var MANDIS = [
- ["Lucknow (Naveen)","Lucknow","Uttar Pradesh"],["Agra","Agra","Uttar Pradesh"],["Kanpur","Kanpur Nagar","Uttar Pradesh"],["Varanasi","Varanasi","Uttar Pradesh"],
- ["Jalandhar","Jalandhar","Punjab"],["Ludhiana","Ludhiana","Punjab"],["Lasalgaon","Nashik","Maharashtra"],["Pune","Pune","Maharashtra"],
- ["Indore","Indore","Madhya Pradesh"],["Bhopal","Bhopal","Madhya Pradesh"],["Rajkot","Rajkot","Gujarat"],["Ahmedabad","Ahmedabad","Gujarat"],
- ["Siliguri","Darjeeling","West Bengal"],["Burdwan","Purba Bardhaman","West Bengal"],["Patna","Patna","Bihar"],["Jaipur","Jaipur","Rajasthan"],["Karnal","Karnal","Haryana"]
+ ["Lucknow (Naveen)","Lucknow","Uttar Pradesh"],["Agra","Agra","Uttar Pradesh"],["Kanpur","Kanpur Nagar","Uttar Pradesh"],["Varanasi","Varanasi","Uttar Pradesh"]
 ];
-var STATES = ["Andhra Pradesh","Assam","Bihar","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal"];
+var STATES = ["Uttar Pradesh"];
 
 var $ = function(id){ return document.getElementById(id); };
 var rows = [], live = false, lastUpdate = null, timer = null, loadError = "", reqId = 0;
@@ -108,7 +105,7 @@ function opt(sel, list, labelFn, selected){
   sel.innerHTML = list.map(function(v){ return '<option value="'+v+'"'+(v===selected?" selected":"")+'>'+labelFn(v)+'</option>'; }).join("");
 }
 function fillStates(){
-  $("state").innerHTML = '<option value="">पूरा भारत (All India)</option>' + STATES.map(function(s){ return '<option>'+s+'</option>'; }).join("");
+  $("state").innerHTML = STATES.map(function(s){ return '<option>'+s+'</option>'; }).join("");
 }
 function fillDistricts(){
   var st = $("state").value, cur = $("district").value;
@@ -201,7 +198,7 @@ function setStatus(){
 function load(){
   var crop=$("crop").value, st=$("state").value, id=++reqId;
   rows = sampleRows(crop); live=false; loadError=""; lastUpdate=new Date(); setStatus(); render();
-  var url="/api/mandi?crop="+encodeURIComponent(crop)+(st?"&state="+encodeURIComponent(st):"");
+  var url="/api/mandi?crop="+encodeURIComponent(crop);
   fetch(url).then(function(r){
     return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||"Live data request failed"); return j; });
   }).then(function(j){
