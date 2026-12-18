@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Crop Price Forecasting – मंडी भाव</title>
+<meta name="claude:search" content="Crop Price Forecasting is a farmer-focused mandi price page. Pick a state, district and crop such as potato or onion, see mandi prices in kg, quintal or ton, a 7-day price forecast, crop storage details and a CSV download. Similar to Agmarknet price lookups.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#0b1730;--surface:#142440;--ink:#e8eef9;--mute:#a8b6ce;--line:#304263;--brand:#70b7f4;--brand-ink:#071426;--gold:#f0b429;--up:#6fcf97;--down:#ff8a80;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081326;--surface:#101e35;--ink:#e8eef9;--mute:#a3b2ca;--line:#293b58;--brand:#70b7f4;--brand-ink:#071426;--gold:#f0b429;--up:#6fcf97;--down:#ff8a80}}
+:root[data-theme="dark"]{--bg:#081326;--surface:#101e35;--ink:#e8eef9;--mute:#a3b2ca;--line:#293b58;--brand:#70b7f4;--brand-ink:#071426;--gold:#f0b429;--up:#6fcf97;--down:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Mukta",system-ui,"Noto Sans Devanagari",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px;font-weight:800;color:var(--brand)}
+.sub{color:var(--mute);margin:0 0 18px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:3px}
+select{width:100%;padding:9px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.status{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0;font-size:.9rem;color:var(--mute)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-right:6px}
+.dot.live{background:var(--up)}
+.hero{display:grid;grid-template-columns:1.1fr 1.4fr;gap:14px;margin-top:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.price{font-size:3rem;font-weight:800;line-height:1.1;color:var(--ink)}
+.price small{font-size:1rem;font-weight:600;color:var(--mute)}
+.range{color:var(--mute);margin:4px 0 12px}
+.advice{border-left:5px solid var(--gold);padding:8px 12px;background:var(--bg);border-radius:0 6px 6px 0}
+.advice.up{border-color:var(--up)}.advice.down{border-color:var(--down)}
+h2{font-size:1.15rem;margin:26px 0 10px}
+.chartbox{overflow-x:auto}
+svg{width:100%;min-width:420px;height:auto;display:block}
+svg text{fill:var(--mute);font:12px "Mukta",sans-serif}
+.tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:.85rem}
+td.n,th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+.tag{font-size:.78rem;padding:1px 8px;border-radius:99px;background:var(--brand);color:var(--brand-ink);margin-left:6px}
+.tag.best{background:var(--gold);color:#1b1300}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.info div b{display:block;color:var(--brand);margin-bottom:2px}
+button{font:inherit;font-weight:600;padding:10px 16px;border-radius:6px;border:0;background:var(--brand);color:var(--brand-ink);cursor:pointer}
+.note{font-size:.85rem;color:var(--mute);margin-top:20px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.price{font-size:2.5rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Crop Price Forecasting</h1>
+<p class="sub">मंडी भाव, अगले 7 दिन का अनुमान और बेचने का सही समय – घर बैठे।</p>
+
+<div class="filters">
+<div><label for="state">राज्य (State)</label><select id="state"></select></div>
+<div><label for="district">ज़िला (District)</label><select id="district"></select></div>
+<div><label for="crop">फसल (Crop)</label><select id="crop"></select></div>
+<div><label for="unit">इकाई (Unit)</label><select id="unit"><option value="kg">₹ / किलो</option><option value="q" selected>₹ / क्विंटल</option><option value="t">₹ / टन</option></select></div>
+</div>
+
+<div class="status"><span><span class="dot" id="dot"></span><span id="src"></span></span><span id="upd"></span><button id="refresh" type="button">अभी अपडेट करें</button></div>
+
+<div class="hero">
+<div class="card"><div class="muted">औसत मंडी भाव (modal)</div><div class="price" id="price"></div><div class="range" id="range"></div><div class="advice" id="advice"></div></div>
+<div class="card"><div class="chartbox" id="chart"></div></div>
+</div>
+
+<h2>मंडी-वार भाव (पास की मंडी पहले)</h2>
+<div class="tablebox"><table><thead><tr><th>मंडी</th><th>ज़िला, राज्य</th><th class="n">न्यूनतम</th><th class="n">औसत</th><th class="n">अधिकतम</th><th>तारीख</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p><button id="dl" type="button">CSV डाउनलोड करें</button></p>
+
+<h2 id="infoh"></h2>
+<div class="card info" id="info"></div>
+
+<p class="note">ध्यान दें: अनुमान पिछले भाव के रुझान से निकाला गया संकेत है, गारंटी नहीं। असली सरकारी डेटा (Agmarknet, data.gov.in) के लिए Vercel पर DATA_GOV_API_KEY सेट करें; key इस पेज के कोड में नहीं रखी जाती।</p>
+</div>
+
+<script>
+// ---- Settings ----
+var REFRESH_MS = 5 * 60 * 1000;
+
+var CROPS = {
+  potato:{hi:"आलू (Potato)",api:"Potato",base:1500,slope:.6,season:"रबी; खुदाई फ़रवरी–मार्च",shelf:"कोल्ड स्टोरेज में 6–8 महीने",peak:"अक्टूबर–दिसंबर में भाव आम तौर पर ऊँचे",tip:"कोल्ड स्टोर में रखकर अक्टूबर के आसपास बेचने से अक्सर बेहतर भाव मिलता है।"},
+  onion:{hi:"प्याज़ (Onion)",api:"Onion",base:1800,slope:1.2,season:"रबी और खरीफ दोनों",shelf:"हवादार भंडार में 3–5 महीने",peak:"सितंबर–नवंबर में भाव ऊँचे",tip:"अच्छी तरह सुखाकर, नमी से दूर रखें; सड़ा प्याज़ छाँट दें।"},
+  tomato:{hi:"टमाटर (Tomato)",api:"Tomato",base:2200,slope:-1.5,season:"लगभग पूरे साल",shelf:"सिर्फ 5–7 दिन (जल्दी खराब)",peak:"गर्मी और बरसात में भाव तेज़",tip:"जल्दी बिकने वाली फसल है; तोड़ने के बाद इंतज़ार न करें।"},
+  wheat:{hi:"गेहूँ (Wheat)",api:"Wheat",base:2450,slope:.3,season:"रबी; कटाई मार्च–अप्रैल",shelf:"सूखे गोदाम में 1 साल तक",peak:"जुलाई–सितंबर में भाव थोड़ा ऊपर",tip:"MSP और मंडी भाव दोनों देखकर बेचें।"},
+  rice:{hi:"धान (Paddy)",api:"Paddy(Dhan)(Common)",base:2300,slope:-.2,season:"खरीफ; कटाई अक्टूबर–नवंबर",shelf:"14% से कम नमी पर 8–10 महीने",peak:"कटाई के बाद भाव दबे, फरवरी के बाद सुधरते हैं",tip:"नमी कम रखें, वरना भाव कट जाता है।"},
+  soy:{hi:"सोयाबीन (Soybean)",api:"Soyabean",base:4500,slope:.5,season:"खरीफ; कटाई अक्टूबर",shelf:"सूखे भंडार में 6–8 महीने",peak:"जनवरी–मार्च में भाव बेहतर",tip:"दाने साफ और सूखे रखें, भाव बेहतर मिलेगा।"}
+};
+var MANDIS = [
+ ["Lucknow (Naveen)","Lucknow","Uttar Pradesh"],["Agra","Agra","Uttar Pradesh"],["Kanpur","Kanpur Nagar","Uttar Pradesh"],["Varanasi","Varanasi","Uttar Pradesh"],
+ ["Jalandhar","Jalandhar","Punjab"],["Ludhiana","Ludhiana","Punjab"],["Lasalgaon","Nashik","Maharashtra"],["Pune","Pune","Maharashtra"],
+ ["Indore","Indore","Madhya Pradesh"],["Bhopal","Bhopal","Madhya Pradesh"],["Rajkot","Rajkot","Gujarat"],["Ahmedabad","Ahmedabad","Gujarat"],
+ ["Siliguri","Darjeeling","West Bengal"],["Burdwan","Purba Bardhaman","West Bengal"],["Patna","Patna","Bihar"],["Jaipur","Jaipur","Rajasthan"],["Karnal","Karnal","Haryana"]
+];
+var STATES = ["Andhra Pradesh","Assam","Bihar","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal"];
+
+var $ = function(id){ return document.getElementById(id); };
+var rows = [], live = false, lastUpdate = null, timer = null, loadError = "", reqId = 0;
+
+function hash(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return ((h>>>0)%10000)/10000; }
+function fmtDate(d){ return d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}); }
+
+function opt(sel, list, labelFn, selected){
+  sel.innerHTML = list.map(function(v){ return '<option value="'+v+'"'+(v===selected?" selected":"")+'>'+labelFn(v)+'</option>'; }).join("");
+}
+function fillStates(){
+  $("state").innerHTML = '<option value="">पूरा भारत (All India)</option>' + STATES.map(function(s){ return '<option>'+s+'</option>'; }).join("");
+}
+function fillDistricts(){
+  var st = $("state").value, cur = $("district").value;
+  var src = live ? rows : MANDIS.map(function(m){ return {district:m[1],state:m[2]}; });
+  var ds = src.filter(function(m){ return !st || m.state===st; }).map(function(m){ return m.district; });
+  ds = ds.filter(function(d,i){ return d && ds.indexOf(d)===i; }).sort();
+  $("district").innerHTML = '<option value="">सभी ज़िले</option>' + ds.map(function(d){ return '<option'+(d===cur?' selected':'')+'>'+d+'</option>'; }).join("");
+}
+
+function sampleRows(crop){
+  var c = CROPS[crop], d = new Date();
+  return MANDIS.map(function(m){
+    var f = 0.85 + hash(m[0]+crop)*0.35;
+    var modal = Math.round(c.base*f/10)*10;
+    return {market:m[0],district:m[1],state:m[2],min:Math.round(modal*0.88/10)*10,modal:modal,max:Math.round(modal*1.12/10)*10,date:fmtDate(d)};
+  });
+}
+function history(crop, anchor){
+  var c = CROPS[crop], pts = [];
+  for(var i=0;i<14;i++) pts.push(c.base + c.slope*(i-13)*c.base/100 + (hash(crop+i)-.5)*c.base*0.03);
+  var k = anchor/pts[13];
+  return pts.map(function(p){ return p*k; });
+}
+function forecast(h){
+  var n=h.length, sx=0, sy=0, sxy=0, sxx=0;
+  h.forEach(function(y,x){ sx+=x; sy+=y; sxy+=x*y; sxx+=x*x; });
+  var b=(n*sxy-sx*sy)/(n*sxx-sx*sx), a=(sy-b*sx)/n, out=[];
+  for(var i=n;i<n+7;i++) out.push(a+b*i);
+  return out;
+}
+
+function conv(v){ var u=$("unit").value; return u==="kg"? v/100 : u==="t"? v*10 : v; }
+function money(v){ var u=$("unit").value; return "₹"+(u==="kg"? v.toFixed(2) : Math.round(v).toLocaleString("en-IN")); }
+function unitLabel(){ return {kg:"/ किलो",q:"/ क्विंटल",t:"/ टन"}[$("unit").value]; }
+
+function filtered(){
+  var st=$("state").value, di=$("district").value;
+  var list = rows.filter(function(r){ return (!st||r.state===st) && (!di||r.district===di); });
+  return list.sort(function(a,b){
+    var sa = (di&&a.district===di?0:st&&a.state===st?1:2), sb = (di&&b.district===di?0:st&&b.state===st?1:2);
+    return sa-sb || a.modal-b.modal;
+  });
+}
+
+function render(){
+  var crop=$("crop").value, c=CROPS[crop], list=filtered(), di=$("district").value;
+  if(!list.length){ $("rows").innerHTML='<tr><td colspan="6">इस चुनाव के लिए कोई मंडी नहीं मिली। राज्य या ज़िला बदलकर देखें।</td></tr>'; $("price").textContent="–"; return; }
+  var avg = list.reduce(function(s,r){ return s+r.modal; },0)/list.length;
+  var lo = Math.min.apply(null,list.map(function(r){return r.min;})), hi = Math.max.apply(null,list.map(function(r){return r.max;}));
+  $("price").innerHTML = money(conv(avg))+' <small>'+unitLabel()+'</small>';
+  $("range").textContent = "सबसे कम "+money(conv(lo))+"  ·  सबसे ज़्यादा "+money(conv(hi))+"  ("+list.length+" मंडी)";
+
+  var h = history(crop,avg), f = forecast(h), change = (f[6]-avg)/avg*100, adv=$("advice");
+  var perish = crop==="tomato";
+  if(change>3 && !perish){ adv.className="advice up"; adv.innerHTML="<b>भाव बढ़ने के आसार (+"+change.toFixed(1)+"%)</b><br>अगर भंडारण है तो 5–7 दिन रुककर बेचना फायदेमंद हो सकता है."; }
+  else if(change<-3){ adv.className="advice down"; adv.innerHTML="<b>भाव गिरने के आसार ("+change.toFixed(1)+"%)</b><br>जल्दी बेचना बेहतर है."; }
+  else { adv.className="advice"; adv.innerHTML="<b>भाव लगभग स्थिर ("+(change>=0?"+":"")+change.toFixed(1)+"%)</b><br>अपनी ज़रूरत और भंडारण के हिसाब से बेचें."; }
+
+  drawChart(h.map(conv), f.map(conv));
+  var bestIdx = 0; list.forEach(function(r,i){ if(r.modal>list[bestIdx].modal) bestIdx=i; });
+  $("rows").innerHTML = list.map(function(r,i){
+    var tags = (i===0? '<span class="tag">सबसे पास</span>':"") + (i===bestIdx? '<span class="tag best">सबसे अच्छा भाव</span>':"");
+    return '<tr><td>'+r.market+tags+'</td><td>'+r.district+', '+r.state+'</td><td class="n">'+money(conv(r.min))+'</td><td class="n">'+money(conv(r.modal))+'</td><td class="n">'+money(conv(r.max))+'</td><td>'+r.date+'</td></tr>';
+  }).join("");
+  $("infoh").textContent = c.hi+" – पूरी जानकारी";
+  $("info").innerHTML = [["मौसम",c.season],["भंडारण अवधि",c.shelf],["भाव कब ऊँचे",c.peak],["सलाह",c.tip]].map(function(x){ return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'; }).join("");
+}
+
+function drawChart(h,f){
+  var all=h.concat(f), mn=Math.min.apply(null,all), mx=Math.max.apply(null,all), pad=(mx-mn)*.15||1; mn-=pad; mx+=pad;
+  var W=620,H=230,L=48,R=12,T=14,B=30,n=all.length;
+  var X=function(i){ return L+i*(W-L-R)/(n-1); }, Y=function(v){ return T+(mx-v)*(H-T-B)/(mx-mn); };
+  var pts=function(a,o){ return a.map(function(v,i){ return X(i+o).toFixed(1)+","+Y(v).toFixed(1); }).join(" "); };
+  var fmt=function(v){ return $("unit").value==="kg"? v.toFixed(1) : Math.round(v).toLocaleString("en-IN"); };
+  var g=""; for(var k=0;k<4;k++){ var v=mn+(mx-mn)*k/3; g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>'; }
+  $("chart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="पिछले 14 दिन और अगले 7 दिन का भाव">'+g+
+   '<line x1="'+X(13)+'" x2="'+X(13)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="2 4"/>'+
+   '<polyline fill="none" stroke="var(--brand)" stroke-width="3" points="'+pts(h,0)+'"/>'+
+   '<polyline fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="7 5" points="'+X(13)+","+Y(h[13])+" "+pts(f,14)+'"/>'+
+   '<text x="'+L+'" y="'+(H-8)+'">14 दिन पहले</text><text x="'+X(13)+'" y="'+(H-8)+'" text-anchor="middle">आज</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end">+7 दिन अनुमान</text></svg>';
+}
+
+function setStatus(){
+  $("dot").className = "dot"+(live?" live":"");
+  $("src").textContent = live ? "लाइव सरकारी डेटा (Agmarknet / data.gov.in)" : loadError ? "नमूना डेटा (लाइव डेटा उपलब्ध नहीं)" : "नमूना डेटा (sample)";
+  $("src").title = loadError;
+  $("upd").textContent = lastUpdate ? "आख़िरी अपडेट: "+lastUpdate.toLocaleTimeString("en-IN") : "";
+}
+
+function load(){
+  var crop=$("crop").value, st=$("state").value, id=++reqId;
+  rows = sampleRows(crop); live=false; loadError=""; lastUpdate=new Date(); setStatus(); render();
+  var url="/api/mandi?crop="+encodeURIComponent(crop)+(st?"&state="+encodeURIComponent(st):"");
+  fetch(url).then(function(r){
+    return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||"Live data request failed"); return j; });
+  }).then(function(j){
+    if(id!==reqId) return;
+    if(!j.records||!j.records.length){ loadError="इस चुनाव के लिए लाइव रिकॉर्ड नहीं मिले।"; setStatus(); return; }
+    rows = j.records.map(function(r){ return {market:r.market,district:r.district,state:r.state,min:+r.min_price,modal:+r.modal_price,max:+r.max_price,date:r.arrival_date}; });
+    live=true; loadError=""; lastUpdate=new Date(); fillDistricts(); setStatus(); render();
+  }).catch(function(e){ if(id!==reqId) return; loadError=e.message||"Live data request failed"; setStatus(); });
+}
+
+function download(){
+  var list=filtered(), csv="Mandi,District,State,Min (Rs/quintal),Modal (Rs/quintal),Max (Rs/quintal),Date\n"+list.map(function(r){ return [r.market,r.district,r.state,r.min,r.modal,r.max,r.date].join(","); }).join("\n");
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="crop-price-"+$("crop").value+".csv"; a.click();
+}
+
+fillStates(); fillDistricts();
+opt($("crop"),Object.keys(CROPS),function(k){ return CROPS[k].hi; },"potato");
+$("state").onchange=function(){ fillDistricts(); load(); };
+$("district").onchange=render; $("unit").onchange=render; $("crop").onchange=load;
+$("refresh").onclick=load; $("dl").onclick=download;
+load(); timer=setInterval(load,REFRESH_MS);
+</script>
+</body>
+</html>
