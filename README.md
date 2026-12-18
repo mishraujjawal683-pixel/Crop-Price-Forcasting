@@ -1,4 +1,4 @@
-link: https://crop-price-forcasting-ut5w-78kr1ee57-mishraujjawal683-7414.vercel.app/
+link: https://crop-price-forcasting-ut5w.vercel.app/
 # Crop Price Forecasting
 
 ## Deploy (Vercel)
