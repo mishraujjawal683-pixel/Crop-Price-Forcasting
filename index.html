@@ -94,6 +94,16 @@ var MANDIS = [
  ["Lucknow (Naveen)","Lucknow","Uttar Pradesh"],["Agra","Agra","Uttar Pradesh"],["Kanpur","Kanpur Nagar","Uttar Pradesh"],["Varanasi","Varanasi","Uttar Pradesh"]
 ];
 var STATES = ["Uttar Pradesh"];
+var UP_DISTRICTS = [
+ "Agra","Aligarh","Ambedkar Nagar","Amethi","Amroha","Auraiya","Ayodhya","Azamgarh","Bagpat","Bahraich",
+ "Ballia","Balrampur","Banda","Barabanki","Bareilly","Basti","Bhadohi","Bijnor","Budaun","Bulandshahr",
+ "Chandauli","Chitrakoot","Deoria","Etah","Etawah","Farrukhabad","Fatehpur","Firozabad","Gautam Buddha Nagar","Ghaziabad",
+ "Ghazipur","Gonda","Gorakhpur","Hamirpur","Hapur","Hardoi","Hathras","Jalaun","Jaunpur","Jhansi",
+ "Kannauj","Kanpur Dehat","Kanpur Nagar","Kasganj","Kaushambi","Kushinagar","Lakhimpur Kheri","Lalitpur","Lucknow","Maharajganj",
+ "Mahoba","Mainpuri","Mathura","Mau","Meerut","Mirzapur","Moradabad","Muzaffarnagar","Pilibhit","Pratapgarh",
+ "Prayagraj","Rae Bareli","Rampur","Saharanpur","Sambhal","Sant Kabir Nagar","Shahjahanpur","Shamli","Shravasti","Siddharthnagar",
+ "Sitapur","Sonbhadra","Sultanpur","Unnao","Varanasi"
+];
 
 var $ = function(id){ return document.getElementById(id); };
 var rows = [], live = false, lastUpdate = null, timer = null, loadError = "", reqId = 0;
@@ -108,10 +118,7 @@ function fillStates(){
   $("state").innerHTML = STATES.map(function(s){ return '<option>'+s+'</option>'; }).join("");
 }
 function fillDistricts(){
-  var st = $("state").value, cur = $("district").value;
-  var src = live ? rows : MANDIS.map(function(m){ return {district:m[1],state:m[2]}; });
-  var ds = src.filter(function(m){ return !st || m.state===st; }).map(function(m){ return m.district; });
-  ds = ds.filter(function(d,i){ return d && ds.indexOf(d)===i; }).sort();
+  var cur = $("district").value, ds = UP_DISTRICTS;
   $("district").innerHTML = '<option value="">सभी ज़िले</option>' + ds.map(function(d){ return '<option'+(d===cur?' selected':'')+'>'+d+'</option>'; }).join("");
 }
 
